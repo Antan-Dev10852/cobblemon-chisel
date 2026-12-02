@@ -10,12 +10,13 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientBlockEntityEvents
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents
 import net.minecraft.client.MinecraftClient
+import net.minecraft.client.render.LightmapTextureManager
 import net.minecraft.client.render.VertexConsumerProvider
 import net.minecraft.client.render.WorldRenderer
-import net.minecraft.client.render.block.entity.BlockEntityRenderer
 import net.minecraft.client.render.block.entity.BlockEntityRendererFactories
 import net.minecraft.client.util.math.MatrixStack
 import net.minecraft.util.Util
+import net.minecraft.util.math.BlockPos
 import net.minecraft.util.math.Vec3d
 
 object StatueWorldRenderer {
@@ -54,6 +55,7 @@ object StatueWorldRenderer {
         val config = ChiselConfig.current
         val data = entity.data
         val state = entity.clientCache as? FloatingState ?: FloatingState().also { entity.clientCache = it }
+        val lit = brightest(entity, light)
         val ticks = if (data.frozen || !config.animationsEnabled) {
             data.frame
         } else {
@@ -62,8 +64,21 @@ object StatueWorldRenderer {
         }
         matrices.push()
         matrices.translate(0.5 + data.offsetX, data.offsetY.toDouble(), 0.5 + data.offsetZ)
-        StatueModelRenderer.renderStatue(data, state, ticks, matrices, consumers, light)
+        StatueModelRenderer.renderStatue(data, state, ticks, matrices, consumers, lit)
         matrices.pop()
+    }
+
+    private fun brightest(entity: StatueBlockEntity, base: Int): Int {
+        val world = entity.world ?: return base
+        val box = Footprint.box(entity.data).offset(Vec3d.of(entity.pos))
+        var block = LightmapTextureManager.getBlockLightCoordinates(base)
+        var sky = LightmapTextureManager.getSkyLightCoordinates(base)
+        listOf(BlockPos.ofFloored(box.center), BlockPos.ofFloored(box.center.x, box.maxY + 0.5, box.center.z)).forEach {
+            val sample = WorldRenderer.getLightmapCoordinates(world, it)
+            block = maxOf(block, LightmapTextureManager.getBlockLightCoordinates(sample))
+            sky = maxOf(sky, LightmapTextureManager.getSkyLightCoordinates(sample))
+        }
+        return LightmapTextureManager.pack(block, sky)
     }
 
     private fun renderAll(context: WorldRenderContext, flush: Boolean) {
@@ -102,14 +117,4 @@ object StatueWorldRenderer {
             )
         }
     }
-}
-
-class StatueBlockRenderer : BlockEntityRenderer<StatueBlockEntity> {
-    override fun render(entity: StatueBlockEntity, tickDelta: Float, matrices: MatrixStack, vertexConsumers: VertexConsumerProvider, light: Int, overlay: Int) {
-        StatueWorldRenderer.draw(entity, tickDelta, matrices, vertexConsumers, light)
-    }
-
-    override fun rendersOutsideBoundingBox(blockEntity: StatueBlockEntity) = true
-
-    override fun getRenderDistance() = 1024
 }
