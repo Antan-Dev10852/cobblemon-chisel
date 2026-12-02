@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "cobblemonchisel",
+  "version": "${version}",
+  "name": "Cobblemon Chisel",
+  "description": "Placeable Pokemon statues using Cobblemon's own models.",
+  "authors": ["antan"],
+  "environment": "*",
+  "entrypoints": {
+    "main": [{ "adapter": "kotlin", "value": "antan.cobblemonchisel.CobblemonChisel" }],
+    "client": [{ "adapter": "kotlin", "value": "antan.cobblemonchisel.client.CobblemonChiselClient" }]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "1.21.1",
+    "java": ">=21",
+    "fabric-api": "*",
+    "fabric-language-kotlin": "*",
+    "cobblemon": ">=1.8.4"
+  }
+}
